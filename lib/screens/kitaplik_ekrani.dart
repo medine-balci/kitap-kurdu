@@ -5,6 +5,7 @@ import '../models/raflar.dart';
 import '../providers/kitap_provider.dart';
 import '../widgets/kitap_karti.dart';
 import 'kitap_detay_ekrani.dart';
+import 'kitap_formu_ekrani.dart';
 
 class KitaplikEkrani extends StatelessWidget {
   const KitaplikEkrani({super.key});
@@ -25,11 +26,9 @@ class KitaplikEkrani extends StatelessWidget {
         ],
       ),
       floatingActionButton: FloatingActionButton(
-        onPressed: () {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Kitap ekleme ekranı Modül A ile gelecek.'),
-            ),
+                onPressed: () {
+          Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const KitapFormuEkrani()),
           );
         },
         child: const Icon(Icons.add),
