@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-
+import 'arama_ekrani.dart';
 import 'kitaplik_ekrani.dart';
 
 class AnaSayfa extends StatefulWidget {
@@ -14,7 +14,7 @@ class _AnaSayfaState extends State<AnaSayfa> {
 
   final List<Widget> _sayfalar = const [
     KitaplikEkrani(),
-    _YakindaEkrani(baslik: 'Ara'),
+    AramaEkrani(),
     _YakindaEkrani(baslik: 'İlerleme'),
     _YakindaEkrani(baslik: 'Alıntılar'),
   ];
