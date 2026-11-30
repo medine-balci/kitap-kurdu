@@ -1,16 +1,17 @@
 import 'package:flutter/foundation.dart';
-
 import '../models/alinti.dart';
 import '../models/ilerleme.dart';
 import '../models/kitap.dart';
+import '../models/okuma_kaydi.dart';
+import '../models/raflar.dart';
 import '../services/veritabani_servisi.dart';
 
 /// Kitap listesini, seçili rafı ve okuma ilerlemesini tutar.
 /// Ekranlar veriyi veritabanından değil, buradan alır.
 class KitapProvider extends ChangeNotifier {
   final VeritabaniServisi _servis = VeritabaniServisi.instance;
-
   List<Kitap> _tumKitaplar = [];
+  List<Alinti> _tumAlintilar = [];
   final Map<int, int> _sonSayfalar = {};
   String? _seciliRaf;
   bool _yukleniyor = false;
@@ -19,6 +20,12 @@ class KitapProvider extends ChangeNotifier {
   String? get seciliRaf => _seciliRaf;
   bool get yukleniyor => _yukleniyor;
   String? get hata => _hata;
+
+  /// Raf filtresinden bağımsız, tüm kitaplar.
+  List<Kitap> get tumKitaplar => List.unmodifiable(_tumKitaplar);
+
+  /// Tüm kitapların alıntıları (en yeni en üstte).
+  List<Alinti> get tumAlintilar => List.unmodifiable(_tumAlintilar);
 
   List<Kitap> get kitaplar {
     if (_seciliRaf == null) return List.unmodifiable(_tumKitaplar);
@@ -53,6 +60,7 @@ class KitapProvider extends ChangeNotifier {
         final kayit = await _servis.sonOkumaKaydi(id);
         if (kayit != null) _sonSayfalar[id] = kayit.kaldigiSayfa;
       }
+      _tumAlintilar = await _servis.alintilariGetir();
     } catch (e) {
       _hata = 'Kitaplar yüklenemedi: $e';
     }
@@ -87,6 +95,43 @@ class KitapProvider extends ChangeNotifier {
       eklenmeTarihi: kitap.eklenmeTarihi,
     );
     await _servis.kitapGuncelle(guncel);
+    await yukle();
+  }
+
+  /// Kaldığın sayfayı kaydeder. Son sayfaya geldiyse kitap "Bitti" rafına,
+  /// okumaya başladıysa "Okunuyor" rafına geçer.
+  Future<void> okumaKaydiEkle(Kitap kitap, int sayfa) async {
+    final id = kitap.id;
+    if (id == null) return;
+    await _servis.okumaKaydiEkle(
+      OkumaKaydi(
+        kitapId: id,
+        kaldigiSayfa: sayfa,
+        tarih: DateTime.now().toIso8601String(),
+      ),
+    );
+    String? yeniRaf;
+    if (sayfa >= kitap.sayfaSayisi) {
+      yeniRaf = Raflar.bitti;
+    } else if (kitap.raf == Raflar.okunacak) {
+      yeniRaf = Raflar.okunuyor;
+    }
+    if (yeniRaf != null && yeniRaf != kitap.raf) {
+      await rafDegistir(kitap, yeniRaf);
+    } else {
+      await yukle();
+    }
+  }
+
+  Future<void> alintiEkle(int kitapId, String metin, int sayfa) async {
+    await _servis.alintiEkle(
+      Alinti(
+        kitapId: kitapId,
+        metin: metin,
+        sayfa: sayfa,
+        tarih: DateTime.now().toIso8601String(),
+      ),
+    );
     await yukle();
   }
 
