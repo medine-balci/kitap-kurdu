@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'alintilar_ekrani.dart';
 import 'arama_ekrani.dart';
+import 'ilerleme_ekrani.dart';
 import 'kitaplik_ekrani.dart';
 
 class AnaSayfa extends StatefulWidget {
@@ -15,8 +17,8 @@ class _AnaSayfaState extends State<AnaSayfa> {
   final List<Widget> _sayfalar = const [
     KitaplikEkrani(),
     AramaEkrani(),
-    _YakindaEkrani(baslik: 'İlerleme'),
-    _YakindaEkrani(baslik: 'Alıntılar'),
+    IlerlemeEkrani(),
+    AlintilarEkrani(),
   ];
 
   @override
@@ -44,20 +46,6 @@ class _AnaSayfaState extends State<AnaSayfa> {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _YakindaEkrani extends StatelessWidget {
-  const _YakindaEkrani({required this.baslik});
-
-  final String baslik;
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(baslik)),
-      body: const Center(child: Text('Bu ekran yakında eklenecek.')),
     );
   }
 }
