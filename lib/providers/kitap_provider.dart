@@ -138,4 +138,9 @@ class KitapProvider extends ChangeNotifier {
   Future<List<Alinti>> alintilariGetir(int kitapId) {
     return _servis.alintilariGetir(kitapId: kitapId);
   }
+  
+  Future<void> kitapGuncelle(Kitap kitap) async {
+    await _servis.kitapGuncelle(kitap);
+    await yukle();
+  }
 }

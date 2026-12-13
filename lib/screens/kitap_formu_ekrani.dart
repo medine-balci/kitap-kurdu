@@ -6,8 +6,12 @@ import '../models/kitap_dogrulama.dart';
 import '../models/raflar.dart';
 import '../providers/kitap_provider.dart';
 
+/// Kitap ekleme formu. [duzenlenecek] verilirse aynı form
+/// o kitabı düzenlemek için açılır.
 class KitapFormuEkrani extends StatefulWidget {
-  const KitapFormuEkrani({super.key});
+  const KitapFormuEkrani({super.key, this.duzenlenecek});
+
+  final Kitap? duzenlenecek;
 
   @override
   State<KitapFormuEkrani> createState() => _KitapFormuEkraniState();
@@ -22,6 +26,21 @@ class _KitapFormuEkraniState extends State<KitapFormuEkrani> {
 
   String _raf = Raflar.okunacak;
   bool _kaydediliyor = false;
+
+  bool get _duzenleme => widget.duzenlenecek != null;
+
+  @override
+  void initState() {
+    super.initState();
+    final kitap = widget.duzenlenecek;
+    if (kitap != null) {
+      _adDenetleyici.text = kitap.ad;
+      _yazarDenetleyici.text = kitap.yazar;
+      _sayfaDenetleyici.text = kitap.sayfaSayisi.toString();
+      _isbnDenetleyici.text = kitap.isbn ?? '';
+      _raf = kitap.raf;
+    }
+  }
 
   @override
   void dispose() {
@@ -38,23 +57,36 @@ class _KitapFormuEkraniState extends State<KitapFormuEkrani> {
     final provider = context.read<KitapProvider>();
     final mesajci = ScaffoldMessenger.of(context);
     final gezgin = Navigator.of(context);
+    final eski = widget.duzenlenecek;
 
     setState(() => _kaydediliyor = true);
     try {
       final isbn = _isbnDenetleyici.text.trim();
-      await provider.kitapEkle(
-        Kitap(
-          ad: _adDenetleyici.text.trim(),
-          yazar: _yazarDenetleyici.text.trim(),
-          sayfaSayisi: int.parse(_sayfaDenetleyici.text.trim()),
-          isbn: isbn.isEmpty ? null : isbn,
-          raf: _raf,
-          eklenmeTarihi: DateTime.now().toIso8601String(),
-        ),
+      final kitap = Kitap(
+        id: eski?.id,
+        ad: _adDenetleyici.text.trim(),
+        yazar: _yazarDenetleyici.text.trim(),
+        sayfaSayisi: int.parse(_sayfaDenetleyici.text.trim()),
+        isbn: isbn.isEmpty ? null : isbn,
+        kapakUrl: eski?.kapakUrl,
+        raf: _raf,
+        eklenmeTarihi:
+            eski?.eklenmeTarihi ?? DateTime.now().toIso8601String(),
       );
+
+      if (eski == null) {
+        await provider.kitapEkle(kitap);
+      } else {
+        await provider.kitapGuncelle(kitap);
+      }
+
       gezgin.pop();
       mesajci.showSnackBar(
-        const SnackBar(content: Text('Kitap kitaplığa eklendi.')),
+        SnackBar(
+          content: Text(
+            eski == null ? 'Kitap kitaplığa eklendi.' : 'Kitap güncellendi.',
+          ),
+        ),
       );
     } catch (e) {
       if (!mounted) return;
@@ -68,7 +100,9 @@ class _KitapFormuEkraniState extends State<KitapFormuEkrani> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Kitap Ekle')),
+      appBar: AppBar(
+        title: Text(_duzenleme ? 'Kitabı Düzenle' : 'Kitap Ekle'),
+      ),
       body: Form(
         key: _formAnahtari,
         child: ListView(
@@ -139,7 +173,7 @@ class _KitapFormuEkraniState extends State<KitapFormuEkrani> {
                       width: 20,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : const Text('Kitabı kaydet'),
+                  : Text(_duzenleme ? 'Değişiklikleri kaydet' : 'Kitabı kaydet'),
             ),
           ],
         ),
