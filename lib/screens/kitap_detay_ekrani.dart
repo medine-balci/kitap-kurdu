@@ -7,6 +7,7 @@ import '../models/kitap.dart';
 import '../models/raflar.dart';
 import '../providers/kitap_provider.dart';
 import '../widgets/kapak_resmi.dart';
+import 'kitap_formu_ekrani.dart';
 
 /// Tek bir kitabın bilgilerini, ilerlemesini ve alıntılarını gösterir.
 class KitapDetayEkrani extends StatefulWidget {
@@ -71,6 +72,15 @@ class _KitapDetayEkraniState extends State<KitapDetayEkrani> {
       appBar: AppBar(
         title: const Text('Kitap Detayı'),
         actions: [
+                  IconButton(
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => KitapFormuEkrani(duzenlenecek: kitap),
+            ),
+          ),
+          icon: const Icon(Icons.edit_outlined),
+          tooltip: 'Kitabı düzenle',
+        ),
           IconButton(
             onPressed: _sil,
             icon: const Icon(Icons.delete_outline),
