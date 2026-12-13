@@ -5,6 +5,7 @@ import '../models/kitap.dart';
 import '../models/kitap_dogrulama.dart';
 import '../providers/kitap_provider.dart';
 import '../services/kitap_api_servisi.dart';
+import 'barkod_ekrani.dart';
 
 class AramaEkrani extends StatefulWidget {
   const AramaEkrani({super.key});
@@ -50,6 +51,58 @@ class _AramaEkraniState extends State<AramaEkrani> {
       if (!mounted) return;
       setState(() {
         _hata = 'Arama yapılamadı. İnternet bağlantını kontrol et.';
+        _yukleniyor = false;
+      });
+    }
+  }
+    Future<void> _barkodOku() async {
+    final isbn = await Navigator.of(context).push<String>(
+      MaterialPageRoute(builder: (_) => const BarkodEkrani()),
+    );
+    if (isbn == null || !mounted) return;
+
+    setState(() {
+      _yukleniyor = true;
+      _hata = null;
+    });
+
+    try {
+      final kitap = await _servis.isbnIleBul(isbn);
+      if (!mounted) return;
+      setState(() => _yukleniyor = false);
+
+      if (kitap == null) {
+        _kutu.text = isbn;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Bu ISBN ile kitap bulunamadı. Adıyla aramayı dene.'),
+          ),
+        );
+        return;
+      }
+
+      final onay = await showDialog<bool>(
+        context: context,
+        builder: (_) => AlertDialog(
+          title: Text(kitap.ad),
+          content: Text('${kitap.yazar}\nISBN: $isbn'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('Vazgeç'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: const Text('Kitaplığa ekle'),
+            ),
+          ],
+        ),
+      );
+      if (onay == true) await _ekle(kitap);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _hata = 'Kitap getirilemedi. İnternet bağlantını kontrol et.';
         _yukleniyor = false;
       });
     }
@@ -110,6 +163,17 @@ class _AramaEkraniState extends State<AramaEkrani> {
                   icon: const Icon(Icons.search),
                   onPressed: _ara,
                 ),
+              ),
+            ),
+          ),
+                    Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Card(
+              child: ListTile(
+                leading: const Icon(Icons.qr_code_scanner),
+                title: const Text('Barkod okut'),
+                subtitle: const Text('Kitabın barkodunu kameraya göster'),
+                onTap: _barkodOku,
               ),
             ),
           ),
