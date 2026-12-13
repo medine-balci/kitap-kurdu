@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../models/ilerleme.dart';
 import '../models/ilerleme_dogrulama.dart';
 import '../models/kitap.dart';
@@ -44,13 +45,9 @@ class _IlerlemeEkraniState extends State<IlerlemeEkrani> {
       }
       if (!mounted) return;
       _formAnahtari.currentState?.reset();
-      mesaj.showSnackBar(
-        const SnackBar(content: Text('İlerleme kaydedildi.')),
-      );
+      mesaj.showSnackBar(const SnackBar(content: Text('İlerleme kaydedildi.')));
     } catch (e) {
-      mesaj.showSnackBar(
-        const SnackBar(content: Text('Kaydedilemedi.')),
-      );
+      mesaj.showSnackBar(const SnackBar(content: Text('Kaydedilemedi.')));
     }
   }
 
@@ -151,7 +148,16 @@ class _IlerlemeEkraniState extends State<IlerlemeEkrani> {
                           : 'Henüz kayıt yok.',
                     ),
                     const SizedBox(height: 8),
-                    LinearProgressIndicator(value: provider.ilerleme(kitap)),
+                    TweenAnimationBuilder<double>(
+                      tween: Tween<double>(
+                        begin: 0,
+                        end: provider.ilerleme(kitap),
+                      ),
+                      duration: const Duration(milliseconds: 600),
+                      curve: Curves.easeOut,
+                      builder: (context, deger, _) =>
+                          LinearProgressIndicator(value: deger),
+                    ),
                     const SizedBox(height: 4),
                     Text('%$yuzde tamamlandı'),
                   ],

@@ -131,7 +131,13 @@ class _KitapDetayEkraniState extends State<KitapDetayEkrani> {
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                   const SizedBox(height: 8),
-                  LinearProgressIndicator(value: oran),
+                  TweenAnimationBuilder<double>(
+                    tween: Tween<double>(begin: 0, end: oran),
+                    duration: const Duration(milliseconds: 600),
+                    curve: Curves.easeOut,
+                    builder: (context, deger, _) =>
+                        LinearProgressIndicator(value: deger),
+                  ),
                   const SizedBox(height: 8),
                   Text('$sonSayfa / ${kitap.sayfaSayisi} sayfa'),
                 ],

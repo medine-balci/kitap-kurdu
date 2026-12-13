@@ -44,7 +44,13 @@ class KitapKarti extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: 8),
-                    LinearProgressIndicator(value: ilerleme),
+                    TweenAnimationBuilder<double>(
+                      tween: Tween<double>(begin: 0, end: ilerleme),
+                      duration: const Duration(milliseconds: 600),
+                      curve: Curves.easeOut,
+                      builder: (context, deger, _) =>
+                          LinearProgressIndicator(value: deger),
+                    ),
                     const SizedBox(height: 4),
                     Text('%$yuzde'),
                   ],
