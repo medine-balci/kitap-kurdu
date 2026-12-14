@@ -1,10 +1,14 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
 import '../models/ilerleme.dart';
 import '../models/ilerleme_dogrulama.dart';
 import '../models/kitap.dart';
 import '../providers/kitap_provider.dart';
+import '../services/foto_servisi.dart';
 import '../widgets/kapak_resmi.dart';
 
 /// 5) Okuma İlerlemesi: kitap seç, kaldığın sayfayı kaydet, istersen alıntı ekle.
@@ -20,12 +24,49 @@ class _IlerlemeEkraniState extends State<IlerlemeEkrani> {
   final _sayfaKutusu = TextEditingController();
   final _alintiKutusu = TextEditingController();
   int? _seciliKitapId;
+  final _fotoServisi = FotoServisi();
+  String? _fotoYolu;
 
   @override
   void dispose() {
     _sayfaKutusu.dispose();
     _alintiKutusu.dispose();
     super.dispose();
+  }
+
+  /// Alıntıya sayfa fotoğrafı ekler: önce kamera mı galeri mi diye sorar.
+  Future<void> _fotoEkle() async {
+    final kaynak = await showModalBottomSheet<ImageSource>(
+      context: context,
+      builder: (_) => SafeArea(
+        child: Wrap(
+          children: [
+            ListTile(
+              leading: const Icon(Icons.photo_camera),
+              title: const Text('Fotoğraf çek'),
+              onTap: () => Navigator.of(context).pop(ImageSource.camera),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library),
+              title: const Text('Galeriden seç'),
+              onTap: () => Navigator.of(context).pop(ImageSource.gallery),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (kaynak == null) return;
+
+    try {
+      final yol = await _fotoServisi.fotoAl(kaynak);
+      if (yol == null || !mounted) return;
+      setState(() => _fotoYolu = yol);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Fotoğraf alınamadı.')),
+      );
+    }
   }
 
   Future<void> _kaydet(Kitap kitap) async {
@@ -37,17 +78,24 @@ class _IlerlemeEkraniState extends State<IlerlemeEkrani> {
     final mesaj = ScaffoldMessenger.of(context);
     final sayfa = int.parse(_sayfaKutusu.text.trim());
     final alinti = _alintiKutusu.text.trim();
+    final foto = _fotoYolu;
 
     try {
       await provider.okumaKaydiEkle(kitap, sayfa);
-      if (alinti.isNotEmpty) {
-        await provider.alintiEkle(id, alinti, sayfa);
+      // Metin ya da fotoğraf varsa alıntı kaydedilir.
+      if (alinti.isNotEmpty || foto != null) {
+        await provider.alintiEkle(id, alinti, sayfa, fotoYolu: foto);
       }
       if (!mounted) return;
       _formAnahtari.currentState?.reset();
-      mesaj.showSnackBar(const SnackBar(content: Text('İlerleme kaydedildi.')));
+      setState(() => _fotoYolu = null);
+      mesaj.showSnackBar(
+        const SnackBar(content: Text('İlerleme kaydedildi.')),
+      );
     } catch (e) {
-      mesaj.showSnackBar(const SnackBar(content: Text('Kaydedilemedi.')));
+      mesaj.showSnackBar(
+        const SnackBar(content: Text('Kaydedilemedi.')),
+      );
     }
   }
 
@@ -89,7 +137,10 @@ class _IlerlemeEkraniState extends State<IlerlemeEkrani> {
               ],
               onChanged: (yeni) {
                 if (yeni == null) return;
-                setState(() => _seciliKitapId = yeni);
+                setState(() {
+                  _seciliKitapId = yeni;
+                  _fotoYolu = null;
+                });
                 _formAnahtari.currentState?.reset();
               },
             ),
@@ -149,10 +200,7 @@ class _IlerlemeEkraniState extends State<IlerlemeEkrani> {
                     ),
                     const SizedBox(height: 8),
                     TweenAnimationBuilder<double>(
-                      tween: Tween<double>(
-                        begin: 0,
-                        end: provider.ilerleme(kitap),
-                      ),
+                      tween: Tween<double>(begin: 0, end: provider.ilerleme(kitap)),
                       duration: const Duration(milliseconds: 600),
                       curve: Curves.easeOut,
                       builder: (context, deger, _) =>
@@ -185,6 +233,33 @@ class _IlerlemeEkraniState extends State<IlerlemeEkrani> {
                       ),
                       validator: IlerlemeDogrulama.alinti,
                     ),
+                    const SizedBox(height: 8),
+                    OutlinedButton.icon(
+                      onPressed: _fotoEkle,
+                      icon: const Icon(Icons.add_a_photo),
+                      label: Text(
+                        _fotoYolu == null
+                            ? 'Sayfa fotoğrafı ekle'
+                            : 'Fotoğrafı değiştir',
+                      ),
+                    ),
+                    if (_fotoYolu != null) ...[
+                      const SizedBox(height: 8),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: Image.file(
+                          File(_fotoYolu!),
+                          width: double.infinity,
+                          height: 140,
+                          fit: BoxFit.cover,
+                        ),
+                      ),
+                      TextButton.icon(
+                        onPressed: () => setState(() => _fotoYolu = null),
+                        icon: const Icon(Icons.delete_outline),
+                        label: const Text('Fotoğrafı kaldır'),
+                      ),
+                    ],
                   ],
                 ),
               ),
