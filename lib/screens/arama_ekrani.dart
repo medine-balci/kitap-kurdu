@@ -6,6 +6,7 @@ import '../models/kitap_dogrulama.dart';
 import '../providers/kitap_provider.dart';
 import '../services/kitap_api_servisi.dart';
 import 'barkod_ekrani.dart';
+import 'arama_detay_ekrani.dart';
 
 class AramaEkrani extends StatefulWidget {
   const AramaEkrani({super.key});
@@ -107,6 +108,13 @@ class _AramaEkraniState extends State<AramaEkrani> {
       });
     }
   }
+    Future<void> _detayAc(Kitap kitap) async {
+    final ekle = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => AramaDetayEkrani(kitap: kitap)),
+    );
+    if (ekle != true || !mounted) return;
+    await _ekle(kitap);
+  }
 
   Future<void> _ekle(Kitap secilen) async {
     var sayfa = secilen.sayfaSayisi;
@@ -201,6 +209,7 @@ class _AramaEkraniState extends State<AramaEkrani> {
       itemBuilder: (context, index) {
         final kitap = _sonuclar[index];
         return ListTile(
+                    onTap: () => _detayAc(kitap),
           leading: _kapak(kitap.kapakUrl),
           title: Text(kitap.ad, maxLines: 2, overflow: TextOverflow.ellipsis),
           subtitle: Text(
