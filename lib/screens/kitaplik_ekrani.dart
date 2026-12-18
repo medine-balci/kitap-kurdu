@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../models/raflar.dart';
 import '../providers/kitap_provider.dart';
+import '../widgets/kitap_kapak_karti.dart';
 import '../widgets/kitap_karti.dart';
 import 'kitap_detay_ekrani.dart';
 import 'kitap_formu_ekrani.dart';
@@ -26,7 +27,7 @@ class KitaplikEkrani extends StatelessWidget {
         ],
       ),
       floatingActionButton: FloatingActionButton(
-                onPressed: () {
+        onPressed: () {
           Navigator.of(context).push(
             MaterialPageRoute(builder: (_) => const KitapFormuEkrani()),
           );
@@ -46,6 +47,7 @@ class _RafFiltresi extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final secenekler = <String?>[null, ...Raflar.tumu];
+
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -76,6 +78,7 @@ class _Icerik extends StatelessWidget {
     if (provider.yukleniyor && provider.kitaplar.isEmpty) {
       return const Center(child: CircularProgressIndicator());
     }
+
     if (provider.hata != null) {
       return Center(
         child: Column(
@@ -90,24 +93,53 @@ class _Icerik extends StatelessWidget {
         ),
       );
     }
+
     final kitaplar = provider.kitaplar;
     if (kitaplar.isEmpty) {
       return const Center(child: Text('Bu rafta kitap yok.'));
     }
-    return ListView.builder(
-      itemCount: kitaplar.length,
-      itemBuilder: (context, index) {
-        final kitap = kitaplar[index];
-        return KitapKarti(
-          kitap: kitap,
-          ilerleme: provider.ilerleme(kitap),
-          onTap: () {
-            final id = kitap.id;
-            if (id == null) return;
-            Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) => KitapDetayEkrani(kitapId: id),
-              ),
+
+    void detayiAc(int? id) {
+      if (id == null) return;
+      Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => KitapDetayEkrani(kitapId: id)),
+      );
+    }
+
+    return LayoutBuilder(
+      builder: (context, kisit) {
+        // Dar ekran (telefon): alt alta liste.
+        if (kisit.maxWidth < 600) {
+          return ListView.builder(
+            itemCount: kitaplar.length,
+            itemBuilder: (context, index) {
+              final kitap = kitaplar[index];
+              return KitapKarti(
+                kitap: kitap,
+                ilerleme: provider.ilerleme(kitap),
+                onTap: () => detayiAc(kitap.id),
+              );
+            },
+          );
+        }
+
+        // Geniş ekran (tablet): kapak ızgarası. Sütun sayısı genişliğe göre otomatik.
+        return GridView.builder(
+          // Alt boşluk: son satır + düğmenin altında kalmasın.
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 88),
+          gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+            maxCrossAxisExtent: 220,
+            mainAxisSpacing: 12,
+            crossAxisSpacing: 12,
+            childAspectRatio: 0.62,
+          ),
+          itemCount: kitaplar.length,
+          itemBuilder: (context, index) {
+            final kitap = kitaplar[index];
+            return KitapKapakKarti(
+              kitap: kitap,
+              ilerleme: provider.ilerleme(kitap),
+              onTap: () => detayiAc(kitap.id),
             );
           },
         );
