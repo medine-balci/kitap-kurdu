@@ -83,6 +83,89 @@ class _KitapDetayEkraniState extends State<KitapDetayEkrani> {
     final oran = provider.ilerleme(kitap);
     final yuzde = ilerlemeYuzdesi(sonSayfa, kitap.sayfaSayisi);
 
+    // Tablet için parçalar: dar ekranda alt alta, geniş ekranda iki sütunda kullanılır.
+    final bilgiMetni = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          kitap.ad,
+          style: Theme.of(context).textTheme.titleLarge,
+        ),
+        const SizedBox(height: 4),
+        Text(kitap.yazar),
+        const SizedBox(height: 4),
+        Text('${kitap.sayfaSayisi} sayfa'),
+        if (kitap.isbn != null && kitap.isbn!.isNotEmpty)
+          Text('ISBN: ${kitap.isbn}'),
+      ],
+    );
+
+    final rafBolumu = <Widget>[
+      Text('Raf', style: Theme.of(context).textTheme.titleMedium),
+      const SizedBox(height: 8),
+      Wrap(
+        spacing: 8,
+        children: [
+          for (final raf in Raflar.tumu)
+            ChoiceChip(
+              label: Text(Raflar.etiket(raf)),
+              selected: kitap.raf == raf,
+              onSelected: (_) => provider.rafDegistir(kitap, raf),
+            ),
+        ],
+      ),
+    ];
+
+    final ilerlemeKarti = Card(
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Okuma ilerlemesi %$yuzde',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: 8),
+            TweenAnimationBuilder<double>(
+              tween: Tween<double>(begin: 0, end: oran),
+              duration: const Duration(milliseconds: 600),
+              curve: Curves.easeOut,
+              builder: (context, deger, _) =>
+                  LinearProgressIndicator(value: deger),
+            ),
+            const SizedBox(height: 8),
+            Text('$sonSayfa / ${kitap.sayfaSayisi} sayfa'),
+          ],
+        ),
+      ),
+    );
+
+    final alintiBolumu = <Widget>[
+      Text('Alıntılar', style: Theme.of(context).textTheme.titleMedium),
+      const SizedBox(height: 8),
+      FutureBuilder<List<Alinti>>(
+        future: _alintilar,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState != ConnectionState.done) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (snapshot.hasError) {
+            return const Text('Alıntılar yüklenemedi.');
+          }
+          final alintilar = snapshot.data ?? [];
+          if (alintilar.isEmpty) {
+            return const Text('Bu kitap için henüz alıntı yok.');
+          }
+          return Column(
+            children: [
+              for (final alinti in alintilar) _alintiKarti(alinti),
+            ],
+          );
+        },
+      ),
+    ];
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Kitap Detayı'),
@@ -103,97 +186,74 @@ class _KitapDetayEkraniState extends State<KitapDetayEkrani> {
           ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              KapakResmi(url: kitap.kapakUrl, genislik: 100, yukseklik: 140),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
+      body: LayoutBuilder(
+        builder: (context, kisit) {
+          // Dar ekran (telefon): her şey alt alta.
+          if (kisit.maxWidth < 600) {
+            return ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      kitap.ad,
-                      style: Theme.of(context).textTheme.titleLarge,
+                    KapakResmi(
+                      url: kitap.kapakUrl,
+                      genislik: 100,
+                      yukseklik: 140,
                     ),
-                    const SizedBox(height: 4),
-                    Text(kitap.yazar),
-                    const SizedBox(height: 4),
-                    Text('${kitap.sayfaSayisi} sayfa'),
-                    if (kitap.isbn != null && kitap.isbn!.isNotEmpty)
-                      Text('ISBN: ${kitap.isbn}'),
+                    const SizedBox(width: 16),
+                    Expanded(child: bilgiMetni),
                   ],
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Text('Raf', style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            children: [
-              for (final raf in Raflar.tumu)
-                ChoiceChip(
-                  label: Text(Raflar.etiket(raf)),
-                  selected: kitap.raf == raf,
-                  onSelected: (_) => provider.rafDegistir(kitap, raf),
+                const SizedBox(height: 16),
+                ...rafBolumu,
+                const SizedBox(height: 16),
+                ilerlemeKarti,
+                const SizedBox(height: 16),
+                ...alintiBolumu,
+              ],
+            );
+          }
+
+          // Geniş ekran (tablet): solda büyük kapak ve bilgiler, sağda ayrıntılar.
+          return Padding(
+            padding: const EdgeInsets.all(24),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  width: 260,
+                  child: SingleChildScrollView(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        KapakResmi(
+                          url: kitap.kapakUrl,
+                          genislik: 200,
+                          yukseklik: 280,
+                        ),
+                        const SizedBox(height: 16),
+                        bilgiMetni,
+                      ],
+                    ),
+                  ),
                 ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Okuma ilerlemesi  %$yuzde',
-                    style: Theme.of(context).textTheme.titleMedium,
+                const SizedBox(width: 24),
+                Expanded(
+                  child: ListView(
+                    children: [
+                      ...rafBolumu,
+                      const SizedBox(height: 16),
+                      ilerlemeKarti,
+                      const SizedBox(height: 16),
+                      ...alintiBolumu,
+                    ],
                   ),
-                  const SizedBox(height: 8),
-                  TweenAnimationBuilder<double>(
-                    tween: Tween<double>(begin: 0, end: oran),
-                    duration: const Duration(milliseconds: 600),
-                    curve: Curves.easeOut,
-                    builder: (context, deger, _) =>
-                        LinearProgressIndicator(value: deger),
-                  ),
-                  const SizedBox(height: 8),
-                  Text('$sonSayfa / ${kitap.sayfaSayisi} sayfa'),
-                ],
-              ),
+                ),
+              ],
             ),
-          ),
-          const SizedBox(height: 16),
-          Text('Alıntılar', style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: 8),
-          FutureBuilder<List<Alinti>>(
-            future: _alintilar,
-            builder: (context, snapshot) {
-              if (snapshot.connectionState != ConnectionState.done) {
-                return const Center(child: CircularProgressIndicator());
-              }
-              if (snapshot.hasError) {
-                return const Text('Alıntılar yüklenemedi.');
-              }
-              final alintilar = snapshot.data ?? [];
-              if (alintilar.isEmpty) {
-                return const Text('Bu kitap için henüz alıntı yok.');
-              }
-              return Column(
-                children: [
-                  for (final alinti in alintilar)
-                    _alintiKarti(alinti),
-                ],
-              );
-            },
-          ),
-        ],
+          );
+        },
       ),
     );
   }
