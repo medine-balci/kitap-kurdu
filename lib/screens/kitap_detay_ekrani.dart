@@ -6,6 +6,7 @@ import '../models/ilerleme.dart';
 import '../models/kitap.dart';
 import '../models/raflar.dart';
 import '../providers/kitap_provider.dart';
+import '../widgets/alinti_foto.dart';
 import '../widgets/kapak_resmi.dart';
 import 'kitap_formu_ekrani.dart';
 
@@ -25,7 +26,8 @@ class _KitapDetayEkraniState extends State<KitapDetayEkrani> {
   @override
   void initState() {
     super.initState();
-    _alintilar = context.read<KitapProvider>().alintilariGetir(widget.kitapId);
+    _alintilar =
+        context.read<KitapProvider>().alintilariGetir(widget.kitapId);
   }
 
   Future<void> _sil() async {
@@ -52,6 +54,19 @@ class _KitapDetayEkraniState extends State<KitapDetayEkrani> {
     await provider.kitapSil(widget.kitapId);
   }
 
+  /// Tek bir alıntı kartı: varsa fotoğraf küçük resim olarak solda görünür.
+  Widget _alintiKarti(Alinti alinti) {
+    return Card(
+      child: ListTile(
+        leading: alinti.fotoYolu == null
+            ? null
+            : AlintiFoto(yol: alinti.fotoYolu!),
+        title: Text(alinti.metin.isEmpty ? 'Fotoğraflı alıntı' : alinti.metin),
+        subtitle: Text('Sayfa ${alinti.sayfa}'),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<KitapProvider>();
@@ -72,15 +87,15 @@ class _KitapDetayEkraniState extends State<KitapDetayEkrani> {
       appBar: AppBar(
         title: const Text('Kitap Detayı'),
         actions: [
-                  IconButton(
-          onPressed: () => Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (_) => KitapFormuEkrani(duzenlenecek: kitap),
+          IconButton(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => KitapFormuEkrani(duzenlenecek: kitap),
+              ),
             ),
+            icon: const Icon(Icons.edit_outlined),
+            tooltip: 'Kitabı düzenle',
           ),
-          icon: const Icon(Icons.edit_outlined),
-          tooltip: 'Kitabı düzenle',
-        ),
           IconButton(
             onPressed: _sil,
             icon: const Icon(Icons.delete_outline),
@@ -173,12 +188,7 @@ class _KitapDetayEkraniState extends State<KitapDetayEkrani> {
               return Column(
                 children: [
                   for (final alinti in alintilar)
-                    Card(
-                      child: ListTile(
-                        title: Text(alinti.metin),
-                        subtitle: Text('Sayfa ${alinti.sayfa}'),
-                      ),
-                    ),
+                    _alintiKarti(alinti),
                 ],
               );
             },

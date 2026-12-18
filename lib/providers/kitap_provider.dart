@@ -123,11 +123,17 @@ class KitapProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> alintiEkle(int kitapId, String metin, int sayfa) async {
+  Future<void> alintiEkle(
+    int kitapId,
+    String metin,
+    int sayfa, {
+    String? fotoYolu,
+  }) async {
     await _servis.alintiEkle(
       Alinti(
         kitapId: kitapId,
         metin: metin,
+        fotoYolu: fotoYolu,
         sayfa: sayfa,
         tarih: DateTime.now().toIso8601String(),
       ),

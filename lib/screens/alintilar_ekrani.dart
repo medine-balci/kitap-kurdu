@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../models/raflar.dart';
 import '../providers/kitap_provider.dart';
+import '../widgets/alinti_foto.dart';
 import '../widgets/kitap_karti.dart';
 import 'kitap_detay_ekrani.dart';
 
@@ -75,8 +77,15 @@ class _AlintiListesi extends StatelessWidget {
                     color: tema.colorScheme.primary,
                   ),
                 ),
-                const SizedBox(height: 4),
-                Text('“${alinti.metin}”', style: tema.textTheme.titleMedium),
+                // Alıntı yalnızca fotoğraftan oluşuyorsa metin boş olabilir.
+                if (alinti.metin.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Text('“${alinti.metin}”', style: tema.textTheme.titleMedium),
+                ],
+                if (alinti.fotoYolu != null) ...[
+                  const SizedBox(height: 8),
+                  AlintiFoto(yol: alinti.fotoYolu!, boyut: 120),
+                ],
                 const SizedBox(height: 4),
                 Text(
                   kitap == null
