@@ -39,7 +39,19 @@ class KitapProvider extends ChangeNotifier {
     return null;
   }
 
-  int sonSayfa(int kitapId) => _sonSayfalar[kitapId] ?? 0;
+        int sonSayfa(int kitapId) {
+    final kitap = kitapBul(kitapId);
+    if (kitap != null) {
+      // Bitti rafındaki kitap tamamen okunmuş sayılır.
+      if (kitap.raf == Raflar.bitti) return kitap.sayfaSayisi;
+      // Okunacak rafındaki kitap henüz başlanmamış sayılır.
+      if (kitap.raf == Raflar.okunacak) return 0;
+      // Okunuyor rafında tüm sayfalar kayıtlıysa kitap yeniden başlamış sayılır.
+      final kayitli = _sonSayfalar[kitapId] ?? 0;
+      if (kayitli >= kitap.sayfaSayisi) return 0;
+    }
+    return _sonSayfalar[kitapId] ?? 0;
+  }
 
   double ilerleme(Kitap kitap) {
     final id = kitap.id;
@@ -113,7 +125,7 @@ class KitapProvider extends ChangeNotifier {
     String? yeniRaf;
     if (sayfa >= kitap.sayfaSayisi) {
       yeniRaf = Raflar.bitti;
-    } else if (kitap.raf == Raflar.okunacak) {
+    } else if (kitap.raf == Raflar.okunacak || kitap.raf == Raflar.bitti) {
       yeniRaf = Raflar.okunuyor;
     }
     if (yeniRaf != null && yeniRaf != kitap.raf) {
