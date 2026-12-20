@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 
 class KapakResmi extends StatelessWidget {
@@ -25,19 +26,28 @@ class KapakResmi extends StatelessWidget {
     );
   }
 
-  @override
+    @override
   Widget build(BuildContext context) {
     final adres = url;
     if (adres == null || adres.isEmpty) return _yedek(context);
+    final internetten = adres.startsWith('http');
     return ClipRRect(
       borderRadius: BorderRadius.circular(4),
-      child: Image.network(
-        adres,
-        width: genislik,
-        height: yukseklik,
-        fit: BoxFit.cover,
-        errorBuilder: (context, error, stackTrace) => _yedek(context),
-      ),
+      child: internetten
+          ? Image.network(
+              adres,
+              width: genislik,
+              height: yukseklik,
+              fit: BoxFit.cover,
+              errorBuilder: (context, error, stackTrace) => _yedek(context),
+            )
+          : Image.file(
+              File(adres),
+              width: genislik,
+              height: yukseklik,
+              fit: BoxFit.cover,
+              errorBuilder: (context, error, stackTrace) => _yedek(context),
+            ),
     );
   }
 }
