@@ -5,6 +5,9 @@ import '../models/kitap.dart';
 import '../models/kitap_dogrulama.dart';
 import '../models/raflar.dart';
 import '../providers/kitap_provider.dart';
+import 'package:image_picker/image_picker.dart';
+import '../services/foto_servisi.dart';
+import '../widgets/kapak_resmi.dart';
 
 /// Kitap ekleme formu. [duzenlenecek] verilirse aynı form
 /// o kitabı düzenlemek için açılır.
@@ -26,6 +29,8 @@ class _KitapFormuEkraniState extends State<KitapFormuEkrani> {
 
   String _raf = Raflar.okunacak;
   bool _kaydediliyor = false;
+    final FotoServisi _fotoServisi = FotoServisi();
+  String? _kapakYolu;
 
   bool get _duzenleme => widget.duzenlenecek != null;
 
@@ -39,6 +44,7 @@ class _KitapFormuEkraniState extends State<KitapFormuEkrani> {
       _sayfaDenetleyici.text = kitap.sayfaSayisi.toString();
       _isbnDenetleyici.text = kitap.isbn ?? '';
       _raf = kitap.raf;
+      _kapakYolu = kitap.kapakUrl;
     }
   }
 
@@ -49,6 +55,11 @@ class _KitapFormuEkraniState extends State<KitapFormuEkrani> {
     _sayfaDenetleyici.dispose();
     _isbnDenetleyici.dispose();
     super.dispose();
+  }
+    Future<void> _kapakSec() async {
+    final yol = await _fotoServisi.fotoAl(ImageSource.gallery);
+    if (yol == null || !mounted) return;
+    setState(() => _kapakYolu = yol);
   }
 
   Future<void> _kaydet() async {
@@ -68,7 +79,7 @@ class _KitapFormuEkraniState extends State<KitapFormuEkrani> {
         yazar: _yazarDenetleyici.text.trim(),
         sayfaSayisi: int.parse(_sayfaDenetleyici.text.trim()),
         isbn: isbn.isEmpty ? null : isbn,
-        kapakUrl: eski?.kapakUrl,
+        kapakUrl: _kapakYolu,
         raf: _raf,
         eklenmeTarihi:
             eski?.eklenmeTarihi ?? DateTime.now().toIso8601String(),
@@ -164,7 +175,27 @@ class _KitapFormuEkraniState extends State<KitapFormuEkrani> {
                   ),
               ],
             ),
-            const SizedBox(height: 24),
+                        const SizedBox(height: 16),
+            InkWell(
+              onTap: _kapakSec,
+              child: Row(
+                children: [
+                  KapakResmi(url: _kapakYolu, genislik: 60, yukseklik: 84),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Kapak ekle',
+                            style: Theme.of(context).textTheme.titleMedium),
+                        const Text('Galeriden fotoğraf seç'),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 20),
             FilledButton(
               onPressed: _kaydediliyor ? null : _kaydet,
               child: _kaydediliyor
